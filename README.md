@@ -14,7 +14,7 @@ bind to `127.0.0.1` only.
 |---|---|---|
 | 1 | Compose stack: Prometheus, cAdvisor, Grafana placeholder, healthchecks, tests | done, tested |
 | 2 | Grafana provisioning: Prometheus data source and a container dashboard (CPU, memory vs limit, restarts), as files | done, tested |
-| 3 | Three Grafana-managed alert rules (CPU, memory near limit, restarts) | planned |
+| 3 | Three Grafana-managed alert rules (CPU, memory near limit, restarts), placeholder contact point and policy | done, tested |
 | 4 | `ticket-webhook`: alert notification to ticket record, dedupe, resolve | planned |
 | 5 | `chaos` drills, final README, cleanup check | planned |
 
@@ -60,6 +60,7 @@ Per-stage write-ups, in first person with captured output, are in `docs/`:
   metric fallback.
 - `docs/02-grafana/NOTES.md`: data source and dashboard as provisioned files, and what broke
   getting there.
+- `docs/03-alerts/NOTES.md`: alert rules as provisioned YAML, how each fired, and what broke.
 
 Written against Docker Desktop 29.10 on an Apple Silicon Mac. cAdvisor needs v0.61 or newer
 there; see the notes for why.

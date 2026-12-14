@@ -1,0 +1,108 @@
+apiVersion: 1
+
+# Three Grafana-managed rules on the Prometheus data source (uid: prometheus).
+# Each rule: A = the query, B = reduce to the last value per series, C = threshold.
+# One alert instance per container name. Only lab containers (container_label_lab) are covered.
+groups:
+  - orgId: 1
+    name: container-health
+    folder: Observability lab
+    interval: 10s
+    rules:
+      - uid: obs-cpu-high
+        title: Container CPU high
+        condition: C
+        for: 20s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+          service: containers
+          team: platform
+        annotations:
+          summary: 'CPU high on {{ $labels.name }}: {{ printf "%.2f" $values.B.Value }} cores (threshold 0.5)'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: sum by (name) (rate(container_cpu_usage_seconds_total{container_label_lab="observability",name!=""}[30s]))
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last, settings: {mode: dropNN}}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [0.5]}
+
+      - uid: obs-memory-near-limit
+        title: Container memory near limit
+        condition: C
+        for: 20s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+          service: containers
+          team: platform
+        annotations:
+          summary: 'Memory near limit on {{ $labels.name }}: {{ humanizePercentage $values.B.Value }} of its limit (threshold 80%)'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Dividing by (limit > 0) drops containers with no limit, so they never alert.
+              expr: max by (name) (container_memory_working_set_bytes{container_label_lab="observability",name!=""}) / max by (name) (container_spec_memory_limit_bytes{container_label_lab="observability",name!=""} > 0)
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last, settings: {mode: dropNN}}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [0.8]}
+
+      - uid: obs-container-restarts
+        title: Container restarting
+        condition: C
+        for: 10s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+          service: containers
+          team: platform
+        annotations:
+          summary: 'Container {{ $labels.name }} restarted {{ printf "%.0f" $values.B.Value }} time(s) in the last 2m'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Same series-count idea as the dashboard: changes() reads 0 on Docker Desktop.
+              expr: count by (name) (last_over_time(container_start_time_seconds{container_label_lab="observability",name!=""}[2m])) - 1
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last, settings: {mode: dropNN}}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [0]}

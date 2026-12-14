@@ -1,0 +1,90 @@
+name: observability-lab
+
+# Host ports are bound to 127.0.0.1 only. Override with OBS_*_PORT if one is taken.
+# Everything this file creates carries lab=observability.
+
+x-labels: &labels
+  lab: observability
+
+services:
+  cadvisor:
+    # 0.61.x, not the older gcr.io 0.52.1: on Docker Desktop for Mac only a recent cAdvisor
+    # can label containers (see NOTES.md). It needs both sockets below.
+    image: ghcr.io/google/cadvisor:v0.61.1
+    labels: *labels
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=5s
+    volumes:
+      - /:/rootfs:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+    ports:
+      - "127.0.0.1:${OBS_CADVISOR_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    networks: [obs]
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    labels: *labels
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2h
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${OBS_PROMETHEUS_PORT:-9090}:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    depends_on:
+      cadvisor:
+        condition: service_healthy
+    networks: [obs]
+
+  # Placeholder: up and healthy, nothing provisioned yet (stage 2 adds the data source and dashboard).
+  grafana:
+    image: grafana/grafana:12.1.0
+    labels: *labels
+    environment:
+      # Lab-only throwaway credentials. Never reuse these anywhere real.
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: lab-only-admin
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${OBS_GRAFANA_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    networks: [obs]
+
+networks:
+  obs:
+    labels: *labels
+
+volumes:
+  prometheus-data:
+    labels: *labels
+  grafana-data:
+    labels: *labels

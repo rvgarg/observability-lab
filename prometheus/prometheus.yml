@@ -1,0 +1,14 @@
+# Prometheus scrapes cAdvisor (container metrics) and itself. Grafana is the data source
+# consumer, not a scrape target here.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]

@@ -54,7 +54,7 @@ services:
         condition: service_healthy
     networks: [obs]
 
-  # Placeholder: up and healthy, nothing provisioned yet (stage 2 adds the data source and dashboard).
+  # Data source and dashboard are provisioned from ./grafana (read-only mounts), no UI clicking.
   grafana:
     image: grafana/grafana:12.1.0
     labels: *labels
@@ -66,6 +66,8 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     volumes:
       - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
     ports:
       - "127.0.0.1:${OBS_GRAFANA_PORT:-3000}:3000"
     healthcheck:

@@ -32,7 +32,7 @@ def test_published_ports_are_localhost_only(stack):
         assert {b["HostIp"] for b in bindings} == {"127.0.0.1"}
 
 
-def test_grafana_placeholder_is_up(stack):
+def test_grafana_is_up(stack):
     status, body = d.get(f"{d.GRAFANA}/api/health")
     assert status == 200
     assert json.loads(body)["database"] == "ok"

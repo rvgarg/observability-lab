@@ -13,7 +13,7 @@ bind to `127.0.0.1` only.
 | Stage | What | State |
 |---|---|---|
 | 1 | Compose stack: Prometheus, cAdvisor, Grafana placeholder, healthchecks, tests | done, tested |
-| 2 | Grafana provisioning: Prometheus data source and a container dashboard, as files | planned |
+| 2 | Grafana provisioning: Prometheus data source and a container dashboard (CPU, memory vs limit, restarts), as files | done, tested |
 | 3 | Three Grafana-managed alert rules (CPU, memory near limit, restarts) | planned |
 | 4 | `ticket-webhook`: alert notification to ticket record, dedupe, resolve | planned |
 | 5 | `chaos` drills, final README, cleanup check | planned |
@@ -36,7 +36,7 @@ docker compose up -d --wait
 |---|---|
 | Prometheus | http://127.0.0.1:9090 |
 | cAdvisor | http://127.0.0.1:8081 |
-| Grafana | http://127.0.0.1:3000 (admin / `lab-only-admin`, a throwaway lab value) |
+| Grafana | http://127.0.0.1:3000 (admin / `lab-only-admin`, a throwaway lab value); dashboard "Container health" |
 
 Override the host ports with `OBS_PROMETHEUS_PORT`, `OBS_CADVISOR_PORT`, `OBS_GRAFANA_PORT`.
 
@@ -58,6 +58,8 @@ Per-stage write-ups, in first person with captured output, are in `docs/`:
 
 - `docs/01-stack/NOTES.md`: whether cAdvisor works on Docker Desktop for Mac, and the restart
   metric fallback.
+- `docs/02-grafana/NOTES.md`: data source and dashboard as provisioned files, and what broke
+  getting there.
 
 Written against Docker Desktop 29.10 on an Apple Silicon Mac. cAdvisor needs v0.61 or newer
 there; see the notes for why.

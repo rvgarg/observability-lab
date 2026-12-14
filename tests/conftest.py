@@ -16,6 +16,6 @@ def docker_ready():
 def stack(docker_ready):
     """Bring the compose stack up and wait for every service to be healthy."""
     dockerlab.remove_everything_labelled()  # leftovers from an aborted earlier run
-    result = dockerlab.compose("up", "-d", "--wait", "--wait-timeout", "240", timeout=420)
+    result = dockerlab.compose("up", "-d", "--build", "--wait", "--wait-timeout", "240", timeout=420)
     assert result.returncode == 0, f"compose up failed:\n{result.stdout}\n{result.stderr}"
     yield dockerlab.PROJECT

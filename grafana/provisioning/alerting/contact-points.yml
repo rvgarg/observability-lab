@@ -1,13 +1,13 @@
 apiVersion: 1
 
-# PLACEHOLDER until stage 4 points this at the ticket-webhook. The URL is not reachable
-# on purpose: nothing listens there.
+# Grafana POSTs its webhook JSON to the ticket-webhook container (compose service name,
+# resolved on the obs network).
 contactPoints:
   - orgId: 1
-    name: lab-placeholder
+    name: lab-ticket-webhook
     receivers:
-      - uid: lab-placeholder-webhook
+      - uid: lab-ticket-webhook
         type: webhook
         settings:
-          url: http://placeholder.invalid/alert
+          url: http://ticket-webhook:8088/
           httpMethod: POST

@@ -54,6 +54,23 @@ services:
         condition: service_healthy
     networks: [obs]
 
+  # Receives Grafana's webhook and keeps ticket records in sqlite on a named volume.
+  ticket-webhook:
+    build: ./webhook
+    image: obslab-ticket-webhook:local
+    labels: *labels
+    ports:
+      - "127.0.0.1:${OBS_WEBHOOK_PORT:-8088}:8088"
+    volumes:
+      - ticket-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8088/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+    networks: [obs]
+
   # Data source and dashboard are provisioned from ./grafana (read-only mounts), no UI clicking.
   grafana:
     image: grafana/grafana:12.1.0
@@ -79,6 +96,8 @@ services:
     depends_on:
       prometheus:
         condition: service_healthy
+      ticket-webhook:
+        condition: service_healthy
     networks: [obs]
 
 networks:
@@ -89,4 +108,6 @@ volumes:
   prometheus-data:
     labels: *labels
   grafana-data:
+    labels: *labels
+  ticket-data:
     labels: *labels

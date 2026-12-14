@@ -4,7 +4,7 @@ import json
 
 from tests import dockerlab as d
 
-SERVICES = ["cadvisor", "prometheus", "grafana"]
+SERVICES = ["cadvisor", "prometheus", "grafana", "ticket-webhook"]  # stage 4 added ticket-webhook
 
 
 def test_all_services_healthy(stack):
@@ -20,7 +20,7 @@ def test_every_resource_carries_the_lab_label(stack):
     assert len(containers) == len(SERVICES)
     nets = d.docker("network", "ls", "-q", "--filter", f"label={d.LABEL}").stdout.split()
     vols = d.docker("volume", "ls", "-q", "--filter", f"label={d.LABEL}").stdout.split()
-    assert nets and len(vols) == 2
+    assert nets and len(vols) == 3  # prometheus, grafana, ticket-data (was 2 before stage 4)
 
 
 def test_published_ports_are_localhost_only(stack):

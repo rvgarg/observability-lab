@@ -64,11 +64,12 @@ def test_rules_are_provisioned_with_labels_and_folder(stack):
         assert rule["for"] in ("10s", "20s")  # short enough for tests
 
 
-def test_placeholder_contact_point_and_policy(stack):
+def test_contact_point_and_policy(stack):
+    # Stage 4 replaced the stage 3 placeholder (lab-placeholder) with the ticket-webhook contact point.
     _, points = api("/api/v1/provisioning/contact-points")
-    assert "lab-placeholder" in {p["name"] for p in points}
+    assert "lab-ticket-webhook" in {p["name"] for p in points}
     _, policy = api("/api/v1/provisioning/policies")
-    assert policy["receiver"] == "lab-placeholder"
+    assert policy["receiver"] == "lab-ticket-webhook"
 
 
 def test_alerting_dir_is_mounted_read_only(stack):

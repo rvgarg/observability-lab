@@ -20,6 +20,7 @@ PROJECT = "obslab-test"
 
 PROMETHEUS = f"http://127.0.0.1:{os.environ.get('OBS_PROMETHEUS_PORT', '9090')}"
 CADVISOR = f"http://127.0.0.1:{os.environ.get('OBS_CADVISOR_PORT', '8081')}"
+WEBHOOK = f"http://127.0.0.1:{os.environ.get('OBS_WEBHOOK_PORT', '8088')}"
 GRAFANA = f"http://127.0.0.1:{os.environ.get('OBS_GRAFANA_PORT', '3000')}"
 
 
@@ -60,6 +61,17 @@ def get(url, timeout=5):
             return resp.status, resp.read().decode()
     except urllib.error.HTTPError as err:
         return err.code, err.read().decode()
+
+
+def post_json(url, payload, timeout=5):
+    """POST a JSON body and return (status, parsed JSON). HTTP errors return, not raise."""
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, json.loads(resp.read().decode())
+    except urllib.error.HTTPError as err:
+        return err.code, json.loads(err.read().decode())
 
 
 def prom_query(expr):
